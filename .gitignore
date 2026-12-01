@@ -2,6 +2,9 @@
 .venv/
 venv/
 
+# Banco de dados
+*.db
+
 # Python
 __pycache__/
 *.pyc
