@@ -1,0 +1,15 @@
+# Configuração do Dependabot: o GiitHub verifica dependências toda semana
+# e abre pull requests para atualizações de dependências ou falhas de segurança.
+version: 2
+updates:
+  # Dependências da API
+  - package-ecosystem: "pip"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+  
+  # Dependências do frontend
+  - package-ecosystem: "pip"
+    directory: "/ui"
+    schedule:
+      interval: "weekly"
