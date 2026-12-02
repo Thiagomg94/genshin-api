@@ -10,33 +10,36 @@
 
 - **Backend:** FastAPI
 - **Linguagem:** Python 3.11+
-- **Bibliotecas:** Pydantic, pydantic-settings, Uvicorn, slowapi
+- **Bibliotecas:** Pydantic, pydantic-settings, Uvicorn, slowapi, SQLAlchemy 2.0
 - **Testes:** pytest e httpx2
-- **Dados:** `app/data/characters.json` (117 personagens), somente leitura
+- **Dados:** `app/data/characters.json` (117 personagens), é a fonte da verdade; `app/data/characters.db` (SQLite) é gerado pelo seed e fica fora do Git (`*.db` no `.gitignore`)
 - **Interface:** NiceGUI 4 (`ui/`), consome a API via `httpx2`
 
 ## 🏗️ Arquitetura
 
-Fluxo da requisição: `endpoint → service → repository → dados`. Cada camada só importa da camada de baixo.
+Fluxo da requisição: `endpoint → service → repository → banco`. Cada camada só importa da camada de baixo.
 
 - `app/api/v1/endpoints/`: rotas HTTP (só recebem parâmetros e devolvem respostas)
-- `app/api/deps.py`: injeção de dependências (`get_repository`, `get_character_service`)
+- `app/api/deps.py`: injeção de dependências (`get_repository` recebe a sessão do banco via `get_db`; `get_character_service`)
 - `app/services/`: regras de negócio (paginação, levanta `CharacterNotFoundError`)
-- `app/repositories/`: acesso aos dados e filtros (hoje JSON; no futuro, banco)
+- `app/repositories/`: consultas ao SQLite via SQLAlchemy (`search`, `get`, `filter_options`, `stats`); `search` devolve todos os resultados ordenados por `position` e o serviço pagina
+- `app/db/`: `database.py` (engine, `SessionLocal`, `Base`, `get_db`) e `models.py` (`CharacterRow`)
 - `app/schemas/`: modelos Pydantic e Enums (`Region`, `Vision`, `WeaponType`)
-- `app/core/`: configurações (`config.py`) e erros globais (`exceptions.py`) e rate limit (`rate_limit.py`)
-- Rotas da v1 ficam sob `/api/v1`
+- `app/core/`: configurações (`config.py`), erros globais (`exceptions.py`), rate limit (`rate_limit.py`) e `text.py` (`normalize_text`)
 - `ui/`: interface NiceGUI, separada da API. Só conversa com ela por HTTP e nunca importa de `app/`
   - `api_client.py`: chamadas assíncronas à API (`fetch_characters`, `fetch_filter_options`)
   - `components.py`: componentes visuais (`character_card`, `character_detail`)
   - `theme.py`: cores por elemento
   - `main.py`: página, estado (`SearchState`) e eventos
   - `charts.py`: configurações dos gráficos
+- `scripts/seed.py`: recria o banco a partir do JSON (`python -m scripts.seed`)
 
 Convenções:
 - O serviço não usa `HTTPException`: levanta exceções do domínio, e o handler global converte em HTTP.
-- Filtros de texto são parciais e ignoram maiúsculas e acentos (`_normalize` no repositório).
-- Só o dono do projeto cadastra personagens, editando o JSON (sem endpoints de escrita).
+- Filtros de texto são parciais e ignoram maiúsculas e acentos: o seed grava colunas já normalizadas (`search_text`, `role_search`, `affiliation_search`) com `normalize_text`, e o repositório busca nelas com `contains(..., autoescape=True)`.
+- `position` guarda a ordem do JSON para listar sempre na mesma sequência. As colunas `search_*` e `position` são geradas pelo seed e nunca editadas à mão.
+- O repositório recebe uma `Session` por requisição (`get_db`), sem cache. Nos testes, o `conftest.py` usa banco SQLite em memória com `StaticPool` e substitui `get_repository` por `dependency_overrides`.
+- Só o dono do projeto cadastra personagens, editando o JSON e rodando python -m scripts/seed.
 - Na interface, o estado da página fica em um `SearchState` (um por cliente) e a tela é redesenhada com `@ui.refreshable`.
 - Respostas antigas da API são descartadas com `request_id`.
 - Toda chamada à API na interface é `async` e trata `ApiError`.
@@ -50,6 +53,7 @@ Convenções:
 - Ativar ambiente (Windows): `.venv\Scripts\activate`
 - Ativar ambiente (Linux/Mac): `source .venv/bin/activate`
 - Instalar dependências: `pip install -r requirements.txt`
+- Criar/recriar o banco a partir do JSON (rodar antes da API e após editar o JSON): `python -m scripts.seed`
 - Dev (servidor com reload): `uvicorn app.main:app --reload`
 - Testes: `pytest -v`
 - Docs interativas (Swagger): `http://localhost:8000/docs`
