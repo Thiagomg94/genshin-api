@@ -1,23 +1,21 @@
 """Dependências injetáveis usadas pelos endpoints."""
-from functools import lru_cache
-
 from fastapi import Depends
+from sqlalchemy.orm import Session
 
+from app.db.database import get_db
 from app.repositories.character_repository import CharacterRepository
 from app.services.character_service import CharacterService
 from app.core.config import settings
 
-# Caminho do JSON
-DATA_PATH = settings.characters_data_path
 
-@lru_cache
-def get_repository() -> CharacterRepository:
-    """Carrega o JSON uma única vez e reutiliza o repositório nas requisições."""
-    return CharacterRepository.from_json(DATA_PATH)
+
+def get_repository(db: Session = Depends(get_db)) -> CharacterRepository:
+    """Cria um repositório por requisição."""
+    return CharacterRepository(db)
 
 
 def get_character_service(
         repo: CharacterRepository = Depends(get_repository),
 ) -> CharacterService:
-    """Monta o serviço com o repositório. FastAPI encadeia as duas dependências."""
+    """Monta o serviço de personagens com o repositório da requisição."""
     return CharacterService(repo)
