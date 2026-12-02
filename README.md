@@ -1,79 +1,108 @@
 # API Genshin Impact
 
-API REST construída com **Python** e **FastAPI** que retorna informações sobre personagens de _Genshin Impact_, com filtros por região, elemento, arma, raridade, função em combate, afiliação e busca por nome.
+API REST que retorna informações sobre os personagens de **Genshin Impact**, com filtros, busca, paginação e estatísticas, acompanhada de uma **interface visual** que consome a API.
 
-> Projeto de fãs, sem fins lucrativos e sem vínculo com a HoYoverse.
-> Genshin Impact e todos os seus personagens e nomes pertencem à HoYoverse.
+Desenvolvida em Python com FastAPI, SQLAlchemy (SQLite) e NiceGUI.
+
+> ⚠️ **Projeto de fã, sem fins lucrativos.** Não é afiliado, patrocinado nem endossado pela HoYoverse (COGNOSPHERE). *Genshin Impact* e seus nomes, personagens e demais elementos são marcas e propriedade de seus respectivos donos.
+
+---
+
+## Funcionalidades
+
+**API**
+- Listagem de personagens com **filtros combináveis**: região, elemento, tipo de arma, raridade, função de combate e afiliação
+- **Busca parcial** por nome ou título, que ignora maiúsculas e acentos
+- **Paginação** com total de resultados (`total`, `limit`, `offset`)
+- Rota com os **valores disponíveis** para cada filtro
+- Rota de **estatísticas** do catálogo (por região, elemento, arma e raridade)
+- Busca de um personagem por `id`
+- Validação das entradas, limite de tamanho nos textos e **limite de requisições por IP**
+- Documentação interativa gerada automaticamente (Swagger e ReDoc)
+
+**Interface visual**
+- Cartões com cor por elemento e estrelas de raridade
+- Filtros, busca e paginação
+- Janela com os detalhes de cada personagem
+- Página de **estatísticas com gráficos**
+- Tema escuro, que fica salvo entre as páginas
+
+---
 
 ## Tecnologias
 
-- Python 3.11+
-- [FastAPI](https://fastapi.tiangolo.com/) e Uvicorn
-- [Pydantic](https://docs.pydantic.dev/) e pydantic-settings (validação e configurações)
-- Pytest e httpx2 (testes)
-- **NiceGUI**: interface visual em Python que consome a API
+- **Python 3.11+**
+- **FastAPI** e **Uvicorn**: API e servidor
+- **Pydantic** e **pydantic-settings**: validação de dados e configurações
+- **SQLAlchemy 2.0 + SQLite**: banco de dados
+- **slowapi**: limite de requisições
+- **NiceGUI**: interface visual
+- **pytest** e **httpx2**: testes
 
-## Status do projeto
+---
 
-**Concluído**
+## Arquitetura
 
-- [x] Arquitetura em camadas (endpoint → serviço → repositório → dados)
-- [x] Base de dados em JSON com 117 personagens
-- [x] Endpoints de listagem (com filtros e paginação) e busca por id
-- [x] `Enum` para região, elemento e arma, com validação e lista suspensa no Swagger
-- [x] Filtros de texto parciais, que ignoram maiúsculas e acentos
-- [x] Configurações centralizadas e leitura de variáveis de ambiente
-- [x] Tratamento global de erros (404 padronizado)
-- [x] Testes automatizados com pytest
-- [x] Rota que lista os valores disponíveis para cada filtro
-- [x] Resposta paginada com o total de resultados
-- [x] Interface visual com NiceGUI (cartões, filtros, busca, paginação, detalhe e tema escuro)
-- [x] Rota de estatísticas e gráficos
+A requisição segue um fluxo em camadas, e cada camada só importa da camada de baixo:
 
-**Próximos passos**
-
-- [ ] Migração do JSON para SQLite
-
-## Estrutura do projeto
-
+```text
+endpoint  →  service  →  repository  →  banco de dados (SQLite)
 ```
+
+| Camada | Responsabilidade |
+|---|---|
+| `endpoints` | recebem os parâmetros HTTP e devolvem a resposta |
+| `services` | regras de negócio (paginação, erros do domínio) |
+| `repositories` | consultas ao banco e filtros |
+| `schemas` | modelos Pydantic e Enums |
+| `db` | conexão e tabela do banco |
+| `core` | configurações, erros globais, limite de requisições e utilitários |
+
+Os dados vivem em `app/data/characters.json` (a **fonte da verdade**). Um script gera o banco SQLite a partir dele, e a API consulta o banco.
+
+### Estrutura de pastas
+
+```text
 Projeto API Genshin Impact/
 ├── app/
-│   ├── __init__.py
 │   ├── main.py                      # ponto de entrada da API
 │   ├── api/
-│   │   ├── __init__.py
 │   │   ├── deps.py                  # injeção de dependências
 │   │   └── v1/
-│   │       ├── __init__.py
 │   │       ├── router.py            # agrupa as rotas da v1
 │   │       └── endpoints/
-│   │           ├── __init__.py
 │   │           └── characters.py    # rotas de personagens
 │   ├── core/
-│   │   ├── __init__.py
 │   │   ├── config.py                # configurações (pydantic-settings)
-│   │   └── exceptions.py            # exceções e handlers globais
+│   │   ├── exceptions.py            # exceções e handlers globais
+│   │   ├── rate_limit.py            # limite de requisições por IP
+│   │   └── text.py                  # normalização de texto (sem acentos)
 │   ├── data/
-│   │   └── characters.json          # dados dos 117 personagens
+│   │   ├── characters.json          # dados dos personagens (fonte da verdade)
+│   │   └── characters.db            # banco SQLite (gerado pelo seed, fora do Git)
+│   ├── db/
+│   │   ├── database.py              # engine, sessão e get_db
+│   │   └── models.py                # tabela de personagens
 │   ├── repositories/
-│   │   ├── __init__.py
-│   │   └── character_repository.py  # acesso aos dados e filtros
+│   │   └── character_repository.py  # consultas e filtros
 │   ├── schemas/
-│   │   ├── __init__.py
 │   │   └── character.py             # modelos Pydantic e Enums
 │   └── services/
-│       ├── __init__.py
-│       └── character_service.py     # regras de negócio (paginação)
+│       └── character_service.py     # regras de negócio
+├── scripts/
+│   └── seed.py                      # cria o banco a partir do JSON
 ├── tests/
-│   ├── __init__.py
-│   ├── conftest.py                  # fixtures (repositório fake e client)
-│   └── test_characters.py           # testes das rotas
+│   ├── conftest.py                  # fixtures (banco em memória e client)
+│   ├── test_characters.py           # testes das rotas
+│   ├── test_repository.py           # testes do repositório
+│   └── test_text.py                 # testes da normalização de texto
 ├── ui/
-│   ├── main.py                      # página NiceGUI (estado, filtros, paginação)
+│   ├── main.py                      # páginas e eventos da interface
 │   ├── api_client.py                # chamadas assíncronas à API
 │   ├── components.py                # cartão e janela de detalhe
-│   ├── theme.py                     # cores por elemento
+│   ├── charts.py                    # configuração dos gráficos
+│   ├── layout.py                    # cabeçalho, tema e largura máxima
+│   ├── theme.py                     # cores por elemento e raridade
 │   └── requirements.txt             # dependências da interface
 ├── .env.example
 ├── .gitignore
@@ -83,41 +112,64 @@ Projeto API Genshin Impact/
 └── requirements.txt
 ```
 
-Cada camada só conhece a de baixo. Trocar o JSON por um banco no futuro exige alterar apenas o repositório.
+---
 
-## Instalação
+## Como executar
+
+### Pré-requisitos
+- Python 3.11 ou superior
+- Git
+
+### 1. Clonar e preparar o ambiente
 
 ```bash
 git clone https://github.com/Thiagomg94/genshin-api.git
-cd genshin-api
+cd <nome-do-repositorio>
 
 python -m venv .venv
-.venv\Scripts\activate          # Windows
-source .venv/bin/activate       # Linux/macOS
+
+# Windows
+.venv\Scripts\activate
+# Linux/Mac
+source .venv/bin/activate
 
 pip install -r requirements.txt
 ```
 
-## Como executar
+### 2. Configurar o ambiente
+
+Copie o `.env.example` para `.env` e ajuste os valores, se quiser (os padrões já funcionam):
+
+```bash
+cp .env.example .env     # no Windows: copy .env.example .env
+```
+
+### 3. Criar o banco de dados
+
+```bash
+python -m scripts.seed
+```
+
+Esse comando lê `app/data/characters.json` e recria o banco. Rode-o de novo sempre que editar o JSON.
+
+### 4. Subir a API
 
 ```bash
 uvicorn app.main:app --reload
 ```
 
-- API: http://localhost:8000
-- Swagger (documentação interativa): http://localhost:8000/docs
-- ReDoc: http://localhost:8000/redoc
+- API: `http://localhost:8000`
+- Documentação interativa (Swagger): `http://localhost:8000/docs`
+- Documentação alternativa (ReDoc): `http://localhost:8000/redoc`
 
-## Interface visual (NiceGUI)
+---
 
-A interface é uma aplicação separada que consome a API pelo HTTP. Por isso a API precisa estar no ar antes.
+## Interface visual
 
-**Terminal 1: API**
-```bash
-uvicorn app.main:app --reload
-```
+A interface é uma aplicação separada, que consome a API pelo HTTP. **A API precisa estar no ar antes.**
 
-**Terminal 2: interface**
+Em um segundo terminal, com o ambiente virtual ativado:
+
 ```bash
 pip install -r ui/requirements.txt
 python ui/main.py
@@ -125,113 +177,127 @@ python ui/main.py
 
 Abra `http://localhost:8080`.
 
-Recursos: cartões com cor por elemento e estrelas de raridade, busca por nome/título, filtros (região, elemento, arma, raridade), paginação, janela de detalhes ao clicar no cartão e tema escuro.
+### Variáveis da interface
 
-### Configuração
 | Variável | Padrão | Descrição |
 |---|---|---|
 | `API_BASE_URL` | `http://localhost:8000/api/v1` | Endereço base da API usado pela interface |
+| `UI_STORAGE_SECRET` | `dev-only-change-me` | Segredo do cookie da interface. **Defina um valor próprio (longo e aleatório) em produção** |
 
-No PowerShell, para apontar para outra API:
+No PowerShell:
+
 ```powershell
 $env:API_BASE_URL = "http://localhost:9000/api/v1"
 python ui/main.py
 ```
 
+---
+
 ## Endpoints
 
-| Método | Rota                         | Descrição                                     |
-| ------ | ---------------------------- | --------------------------------------------- |
-| GET    | `/`                          | Verifica se a API está no ar                  |
-| GET    | `/api/v1/characters`         | Lista personagens, com filtros e paginação (devolve o total de resultados) |
-| GET    | `/api/v1/characters/{id}`    | Retorna um personagem pelo id (ex.: `hu-tao`) |
-| GET    | `/api/v1/characters/filters` | Lista os valores disponíveis para cada filtro |
-| GET    | `/api/v1/characters/estats`  | Exibe estatísticas de personagens             |
+Todas as rotas da versão 1 ficam sob `/api/v1`.
 
-### Filtros de `/api/v1/characters`
+| Método | Rota | Descrição |
+|---|---|---|
+| `GET` | `/` | Verifica se a API está no ar |
+| `GET` | `/api/v1/characters` | Lista personagens (filtros e paginação) |
+| `GET` | `/api/v1/characters/filters` | Valores disponíveis para cada filtro |
+| `GET` | `/api/v1/characters/stats` | Estatísticas do catálogo |
+| `GET` | `/api/v1/characters/{id}` | Busca um personagem pelo `id` |
 
-Todos são opcionais e podem ser combinados.
+### Parâmetros de `GET /api/v1/characters`
 
-| Parâmetro     | Tipo    | Descrição                                                                                |
-| ------------- | ------- | ---------------------------------------------------------------------------------------- |
-| `region`      | enum    | `Mondstadt`, `Liyue`, `Inazuma`, `Sumeru`, `Fontaine`, `Natlan`, `Nod-Krai`, `Snezhnaya` |
-| `vision`      | enum    | `Anemo`, `Cryo`, `Dendro`, `Electro`, `Geo`, `Hydro`, `Pyro`                             |
-| `weapon_type` | enum    | `Sword`, `Claymore`, `Polearm`, `Bow`, `Catalyst`                                        |
-| `rarity`      | 4 ou 5  | Raridade em estrelas                                                                     |
-| `combat_role` | texto   | Busca parcial na função em combate (ex.: `healer`)                                       |
-| `affiliation` | texto   | Busca parcial na afiliação (ex.: `favonius`)                                             |
-| `q`           | texto   | Busca parcial no nome ou título (ex.: `raiden`)                                          |
-| `limit`       | inteiro | Itens por página (padrão 10, máximo 100)                                                 |
-| `offset`      | inteiro | Quantos itens pular (padrão 0)                                                           |
+| Parâmetro | Tipo | Descrição |
+|---|---|---|
+| `region` | texto | Região (ex.: `Inazuma`). Ignora maiúsculas |
+| `vision` | texto | Elemento (ex.: `Cryo`) |
+| `weapon_type` | texto | Tipo de arma (ex.: `Polearm`) |
+| `rarity` | inteiro | Raridade: `4` ou `5` |
+| `combat_role` | texto | Função de combate, busca parcial (ex.: `healer`) |
+| `affiliation` | texto | Afiliação, busca parcial |
+| `q` | texto | Busca parcial no nome ou no título |
+| `limit` | inteiro | Itens por página (padrão 10, máximo 100) |
+| `offset` | inteiro | Quantos itens pular (padrão 0) |
 
-Valores de enum e buscas de texto ignoram maiúsculas e minúsculas. As buscas de texto também ignoram acentos.
+Os filtros se combinam (E), e os de texto têm no máximo 50 caracteres. Valores inválidos retornam `422`, e um `id` inexistente retorna `404`.
 
 ### Exemplos
 
 ```bash
-# Personagens de Inazuma
-curl "http://localhost:8000/api/v1/characters?region=Inazuma"
+# Personagens de Inazuma do elemento Cryo
+curl "http://localhost:8000/api/v1/characters?region=Inazuma&vision=Cryo"
 
-# Personagens Cryo de 5 estrelas
-curl "http://localhost:8000/api/v1/characters?vision=Cryo&rarity=5"
-
-# Curandeiros dos Cavaleiros de Favonius
-curl "http://localhost:8000/api/v1/characters?combat_role=healer&affiliation=favonius"
-
-# Busca por nome
-curl "http://localhost:8000/api/v1/characters?q=raiden"
+# Busca por nome, com paginação
+curl "http://localhost:8000/api/v1/characters?q=kamisato&limit=5&offset=0"
 
 # Um personagem específico
 curl "http://localhost:8000/api/v1/characters/hu-tao"
+
+# Estatísticas
+curl "http://localhost:8000/api/v1/characters/stats"
 ```
 
-### Exemplo de resposta (`/characters/hu-tao`)
+Formato da listagem (valores ilustrativos):
 
 ```json
 {
-  "id": "hu-tao",
-  "name": "Hu Tao",
-  "title": "Fragrance in Thaw",
-  "vision": "Pyro",
-  "weapon_type": "Polearm",
-  "rarity": 5,
-  "combat_role": "Main DPS",
-  "region": "Liyue",
-  "constellation": "Papilio Charontis",
-  "affiliation": "Casa Funerária Wangsheng",
-  "description": "77ª diretora da Casa Funerária Wangsheng, responsável pelos ritos funerários de Liyue."
-}
-```
-### Exemplo de resposta (`/characters?region=Inazuma&limit=2`)
-
-```json
-{
-  "total": 17,
-  "limit": 2,
+  "total": 117,
+  "limit": 10,
   "offset": 0,
-  "items": [
-    { "id": "arataki-itto", "name": "Arataki Itto", "...": "..." },
-    { "id": "ayaka", "name": "Kamisato Ayaka", "...": "..." }
+  "characters": [
+    {
+      "id": "exemplo",
+      "name": "Nome",
+      "title": "Título",
+      "vision": "Pyro",
+      "weapon_type": "Polearm",
+      "rarity": 5,
+      "combat_role": "Main DPS",
+      "region": "Liyue",
+      "constellation": "Nome da constelação",
+      "affiliation": "Afiliação",
+      "description": "Descrição do personagem."
+    }
   ]
 }
 ```
 
-### Erros
+Formato das estatísticas (cada grupo é uma lista na ordem do jogo; categorias sem personagens aparecem com contagem 0):
 
-| Código | Quando acontece                                                             |
-| ------ | --------------------------------------------------------------------------- |
-| 404    | Personagem não encontrado: `{"detail": "Personagem 'xyz' não encontrado."}` |
-| 422    | Parâmetro inválido (região inexistente, `rarity` fora de 4 e 5, etc.)       |
-
-## Configuração
-
-Os valores padrão ficam em `app/core/config.py`. Para alterá-los, copie `.env.example` para `.env` e edite:
-
+```json
+{
+  "total": 117,
+  "by_region": [{"label": "Mondstadt", "count": 25}, {"label": "Liyue", "count": 22}],
+  "by_vision": [{"label": "Anemo", "count": 19}],
+  "by_weapon_type": [{"label": "Sword", "count": 25}],
+  "by_rarity": [{"label": "4", "count": 51}, {"label": "5", "count": 66}]
+}
 ```
-APP_NAME=API Genshin Impact
-APP_VERSION=0.1.0
-API_V1_PREFIX=/api/v1
+
+---
+
+## Cadastro de personagens
+
+Os personagens são cadastrados editando `app/data/characters.json`. Depois de qualquer alteração, recrie o banco:
+
+```bash
+python -m scripts.seed
 ```
+
+O seed valida cada personagem antes de tocar no banco: se houver um erro no JSON, o banco anterior continua intacto. A API não tem rotas de escrita.
+
+---
+
+## Configuração (`.env`)
+
+| Variável | Padrão | Descrição |
+|---|---|---|
+| `DATABASE_URL` | `sqlite:///app/data/characters.db` | Endereço do banco de dados |
+| `MAX_TEXT_LENGTH` | `50` | Tamanho máximo dos parâmetros de texto |
+| `RATE_LIMIT` | `60/minute` | Limite de requisições por IP (ex.: `10/second`, `1000/hour`) |
+| `RATE_LIMIT_ENABLED` | `true` | Liga ou desliga o limite de requisições |
+
+---
 
 ## Testes
 
@@ -239,12 +305,42 @@ API_V1_PREFIX=/api/v1
 pytest -v
 ```
 
-Os testes usam um repositório falso com poucos personagens, sem depender do `characters.json`.
+Os testes usam um banco SQLite **em memória**, então não tocam no banco real. A suíte cobre as rotas, o repositório e a normalização de texto.
 
-## Cadastro de personagens
+---
 
-A API é somente leitura. Para adicionar um personagem, edite `app/data/characters.json` seguindo o formato de um existente. O `id` deve ser único, e `region`, `vision` e `weapon_type` precisam ser valores aceitos pelos enums em `app/schemas/character.py`.
+## Segurança
+
+- **Somente leitura:** a API não expõe rotas de escrita
+- **Validação de entrada:** Enums e tipos validados pelo Pydantic, com retorno `422` para valores inválidos
+- **Textos limitados:** parâmetros de texto livre têm tamanho máximo configurável
+- **Paginação limitada:** no máximo 100 itens por requisição
+- **Limite de requisições por IP**, configurável, com resposta `429` ao exceder
+- **Busca segura:** os caracteres especiais do SQL digitados na busca são tratados como texto comum
+- **Segredos fora do código:** configurações vêm de variáveis de ambiente (`.env` e `.nicegui/` ficam fora do Git)
+
+---
+
+## Status do projeto
+
+- [x] API com filtros, busca parcial e paginação
+- [x] Rota de valores disponíveis para os filtros
+- [x] Rota de estatísticas
+- [x] Testes automatizados
+- [x] Interface visual com NiceGUI (cartões, filtros, detalhe, gráficos e tema escuro)
+- [x] Limite de tamanho dos textos e limite de requisições por IP
+- [x] Migração do JSON para SQLite
+- [ ] Verificação de vulnerabilidades nas dependências (`pip-audit`) e Dependabot
+- [ ] Publicação online (Dockerfile e deploy)
+
+---
 
 ## Licença
 
-Distribuído sob a licença MIT. Veja o arquivo [LICENSE](LICENSE) para mais detalhes.
+Distribuído sob a licença **MIT**. Veja o arquivo [LICENSE](LICENSE) para mais detalhes.
+
+---
+
+## Autor
+
+Desenvolvido por **Thiago**, como projeto de estudo e portfólio.
