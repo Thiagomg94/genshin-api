@@ -318,6 +318,7 @@ Os testes usam um banco SQLite **em memória**, então não tocam no banco real.
 - **Limite de requisições por IP**, configurável, com resposta `429` ao exceder
 - **Busca segura:** os caracteres especiais do SQL digitados na busca são tratados como texto comum
 - **Segredos fora do código:** configurações vêm de variáveis de ambiente (`.env` e `.nicegui/` ficam fora do Git)
+- **Dependências verificadas:** `pip-audit` sem vulnerabilidades conhecidas nas dependências da API e da interface
 
 ---
 
@@ -330,7 +331,7 @@ Os testes usam um banco SQLite **em memória**, então não tocam no banco real.
 - [x] Interface visual com NiceGUI (cartões, filtros, detalhe, gráficos e tema escuro)
 - [x] Limite de tamanho dos textos e limite de requisições por IP
 - [x] Migração do JSON para SQLite
-- [ ] Verificação de vulnerabilidades nas dependências (`pip-audit`) e Dependabot
+- [x] Verificação de vulnerabilidades nas dependências (`pip-audit`) e Dependabot
 - [ ] Publicação online (Dockerfile e deploy)
 
 ---
