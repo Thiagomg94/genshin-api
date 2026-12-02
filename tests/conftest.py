@@ -2,11 +2,18 @@
 import pytest
 from fastapi.testclient import TestClient
 
+from sqlalchemy import create_engine
+from sqlalchemy.orm import Session
+from sqlalchemy.pool import StaticPool
+
 from app.api.deps import get_repository
 from app.main import app
 from app.repositories.character_repository import CharacterRepository
 from app.schemas.character import Character
 from app.core.rate_limit import limiter
+from app.db import models
+from app.db.database import Base
+from scripts.seed import to_row
 
 def make_character(**overrides) -> Character:
     """Cria um personagem de teste."""
@@ -28,10 +35,10 @@ def make_character(**overrides) -> Character:
 
 @pytest.fixture
 def client():
-    """Cria um cliente de teste com repositório para a aplicação FastAPI."""
+    """Cria um cliente de teste com SQLite em memória no lugar do banco real."""
     limiter.enabled = False # demais testes não devem ser afetados pelo limite
-    fake_repo = CharacterRepository(
-        [
+    
+    characters = [
             make_character(id="diluc", name="Diluc", weapon_type="Claymore", rarity=5,
                            combat_role="Main DPS", affiliation="Adega Dawn"),
             make_character(id="barbara", name="Barbara", vision="Hydro",
@@ -43,9 +50,24 @@ def client():
             make_character(id="thoma", name="Thoma", weapon_type="Polearm",
                            region="Inazuma", affiliation="Clã Kamisato"),
         ]
+    
+    # Banco de dados em memória, descartado ao fim do teste
+    engine = create_engine(
+        "sqlite://",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
     )
-    # Quando o endpoint pedir get_repository, o FastAPI entrega o falso
-    app.dependency_overrides[get_repository] = lambda: fake_repo
-    yield TestClient(app)
-    # Troca após o teste para não afetar outros testes que usem get_repository
-    app.dependency_overrides.clear()
+    Base.metadata.create_all(bind=engine)
+
+    with Session(bind=engine) as session:
+        session.add_all(to_row(c, i) for i, c in enumerate(characters))
+        session.commit()
+        repo = CharacterRepository(session)
+
+        # Quando o endpoint chamar get_repository, ele receberá o repositório de teste
+        app.dependency_overrides[get_repository] = lambda: repo
+        yield TestClient(app)
+        # Troca após o teste para não afetar outros testes que usem get_repository
+        app.dependency_overrides.clear()
+
+    engine.dispose()

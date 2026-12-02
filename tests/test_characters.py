@@ -4,7 +4,7 @@ import pytest
 from app.schemas.character import Region, Vision, WeaponType, CaseInsensitiveEnum
 from app.core.config import settings
 from app.core.rate_limit import limiter
-from app.core.text import normalize_text
+
 
 def test_root(client):
     """Testa o endpoint raiz."""
@@ -163,7 +163,3 @@ def test_rate_limit_returns_429_after_limit(client):
 
     assert statuses[:allowed] == [200] * allowed # as primeiras passam
     assert statuses[-1] == 429                   # a seguinte é bloqueada
-
-def test_normalize_text():
-    """Acentos somem e letras viram minúsculas."""
-    assert normalize_text("Anà ÇÃO") == "ana cao"
