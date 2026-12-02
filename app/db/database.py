@@ -16,7 +16,7 @@ engine = create_engine(
 
 SessionLocal = sessionmaker(bind=engine, autoflush=False)
 
-def get_bd() -> Iterator[Session]:
+def get_db() -> Iterator[Session]:
     """"Dependência do FastAPI: entrega uma sessão por requisição e fecha no fim."""
     with SessionLocal() as db:
         yield db
