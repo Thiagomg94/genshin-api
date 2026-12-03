@@ -11,7 +11,7 @@
 - **Backend:** FastAPI
 - **Linguagem:** Python 3.11+
 - **Bibliotecas:** Pydantic, pydantic-settings, Uvicorn, slowapi, SQLAlchemy 2.0
-- **Testes:** pytest e httpx2
+- **Dependências de desenvolvimento:** pytest e httpx2
 - **Dados:** `app/data/characters.json` (117 personagens), é a fonte da verdade; `app/data/characters.db` (SQLite) é gerado pelo seed e fica fora do Git (`*.db` no `.gitignore`)
 - **Interface:** NiceGUI 4 (`ui/`), consome a API via `httpx2`
 
@@ -61,6 +61,7 @@ Convenções:
 - Instalar dependências da interface: `pip install -r ui/requirements.txt`
 - Rodar a interface (com a API no ar): `python ui/main.py` → `http://localhost:8080`
 - Variável `API_BASE_URL` muda o endereço da API usado pela interface
+- Instalar dependências de desenvolvimento (testes e auditoria): `pip install -r requirements-dev.txt`
 
 ## 🎯 Regras de Código (Guia da IA)
 

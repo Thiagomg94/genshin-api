@@ -304,6 +304,11 @@ O seed valida cada personagem antes de tocar no banco: se houver um erro no JSON
 ```bash
 pytest -v
 ```
+Para rodar os testes, instale também as dependências de desenvolvimento:
+
+```bash
+pip install -r requirements-dev.txt
+```
 
 Os testes usam um banco SQLite **em memória**, então não tocam no banco real. A suíte cobre as rotas, o repositório e a normalização de texto.
 
