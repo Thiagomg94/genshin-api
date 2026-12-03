@@ -16,8 +16,8 @@ class Settings(BaseSettings):
     max_text_length: int = 50
     rate_limit: str = "60/minute"
     rate_limit_enabled: bool = True
-    database_url: str = "sqlite:///app/data/characters.db"
+    database_url: str = f"sqlite:///{(BASE_DIR / 'data' / 'characters.db').as_posix()}"
 
-    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8")
+    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
 settings = Settings()
