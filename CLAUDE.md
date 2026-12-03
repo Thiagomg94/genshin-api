@@ -46,6 +46,8 @@ Convenções:
 - Parâmetros de texto livre usam `Query(max_length=settings.max_text_length)`.
 - Toda rota nova deve usar o decorador `@limit_requests` (abaixo do `@router.get`) e receber `request: Request` como primeiro parâmetro. O `default_limits` com middleware do slowapi NÃO funciona com rotas de `APIRouter`.
 - Limites configuráveis no `.env`: `MAX_TEXT_LENGTH`, `RATE_LIMIT` (ex.: `60/minute`) e `RATE_LIMIT_ENABLED`. Nos testes, o limitador fica desligado no `conftest.py`.
+- `Settings` usa `extra="ignore"`. Todo campo novo em `Settings` que for configurável deve entrar no `.env.example` (há um teste que confere os nomes). O caminho padrão do banco é absoluto, calculado a partir de `BASE_DIR`.
+- As variáveis da interface (`API_BASE_URL`, `UI_STORAGE_SECRET`) são lidas do ambiente do sistema com `os.getenv`, e não do `.env`.
 
 ## 🚀 Comandos Úteis
 

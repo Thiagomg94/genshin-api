@@ -292,11 +292,16 @@ O seed valida cada personagem antes de tocar no banco: se houver um erro no JSON
 
 | Variável | Padrão | Descrição |
 |---|---|---|
-| `DATABASE_URL` | `sqlite:///app/data/characters.db` | Endereço do banco de dados |
+| `DATABASE_URL` | opcional (padrão: app/data/characters.db) | Endereço do banco de dados |
 | `MAX_TEXT_LENGTH` | `50` | Tamanho máximo dos parâmetros de texto |
 | `RATE_LIMIT` | `60/minute` | Limite de requisições por IP (ex.: `10/second`, `1000/hour`) |
 | `RATE_LIMIT_ENABLED` | `true` | Liga ou desliga o limite de requisições |
+| `APP_NAME` | Genshin Impact API | Nome da aplicação |
+| `APP_VERSION` | 0.1.0 | Versão da aplicação |
+| `APP_DESCRIPTION` | API que retorna dados de personagens de Genshin Impact |
+| `APP_VERSION_API` | /api/v1 | Versão da API |
 
+As variáveis da interface vêm do ambiente do sistema, e não do .env.
 ---
 
 ## Testes
