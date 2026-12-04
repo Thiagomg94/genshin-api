@@ -48,6 +48,7 @@ Convenções:
 - Limites configuráveis no `.env`: `MAX_TEXT_LENGTH`, `RATE_LIMIT` (ex.: `60/minute`) e `RATE_LIMIT_ENABLED`. Nos testes, o limitador fica desligado no `conftest.py`.
 - `Settings` usa `extra="ignore"`. Todo campo novo em `Settings` que for configurável deve entrar no `.env.example` (há um teste que confere os nomes). O caminho padrão do banco é absoluto, calculado a partir de `BASE_DIR`.
 - As variáveis da interface (`API_BASE_URL`, `UI_STORAGE_SECRET`) são lidas do ambiente do sistema com `os.getenv`, e não do `.env`.
+- A interface tem dois modos pelo `UI_ENV`: `development` (padrão, com reload) e `production` (sem reload, sem abrir navegador, exige `UI_STORAGE_SECRET`). A API em produção roda com `--forwarded-allow-ips="*"` e um único worker (o rate limit é em memória).
 
 ## 🚀 Comandos Úteis
 

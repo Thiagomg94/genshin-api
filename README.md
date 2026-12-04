@@ -183,6 +183,9 @@ Abra `http://localhost:8080`.
 |---|---|---|
 | `API_BASE_URL` | `http://localhost:8000/api/v1` | Endereço base da API usado pela interface |
 | `UI_STORAGE_SECRET` | `dev-only-change-me` | Segredo do cookie da interface. **Defina um valor próprio (longo e aleatório) em produção** |
+| `UI_ENV` | development | production desliga reload e abertura do navegador e exige UI_STORAGE_SECRET |
+| `UI_HOST` | 127.0.0.1 (dev) / 0.0.0.0 (prod) | Endereço em que a interface escuta |
+| `PORT` | 8080 | Porta da interface |
 
 No PowerShell:
 
@@ -192,6 +195,21 @@ python ui/main.py
 ```
 
 ---
+
+## Execução em produção
+
+**API** (um único processo, porque o limite de requisições fica na memória):
+```bash
+python -m scripts.seed
+uvicorn app.main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips="*"
+```
+
+**Interface:**
+```bash
+UI_ENV=production UI_STORAGE_SECRET=<valor-aleatorio> API_BASE_URL=https://<endereco-da-api>/api/v1 python ui/main.py
+```
+
+`--forwarded-allow-ips="*"` só deve ser usado quando a API fica atrás do proxy da hospedagem, para o limite de requisições enxergar o IP real de cada visitante.
 
 ## Endpoints
 
