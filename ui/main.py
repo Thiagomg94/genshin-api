@@ -34,7 +34,7 @@ class SearchState:
 # response_timeout: tempo máximo (em segundos) para montar a página
 @ui.page("/", response_timeout=15)
 async def index() -> None:
-    """Tema, largura máxima e cabeçalho compartilhados."""
+    """Página inicial: filtros, cartões e paginação."""
     setup_page()
 
     try:
@@ -172,7 +172,7 @@ async def index() -> None:
 async def stats_page():
     """Página com gráficos sobre a composição do catálogo de personagens."""
     setup_page()
-    ui.label("Estatísticas").classes("text-2x1 font-bold")
+    ui.label("Estatísticas").classes("text-2xl font-bold")
 
     # Busca os dados; se a API estiver fora do ar, mostra o erro e para por aqui.
     try:
@@ -195,7 +195,24 @@ async def stats_page():
             with ui.card():
                 ui.echart(options).classes("w-full h-72")
 
+# --- Execução ---
+# UI_ENV=production desliga o recarregamento automático e a abertura do
+# navegador, e exige um segredo para o cookie.
+# Sem a variável, vale  o modo de desenvolvimento.
+IS_PRODUCTION = os.getenv("UI_ENV", "development") == "production"
+STORAGE_SECRET = os.getenv("UI_STORAGE_SECRET")
 
-ui.run(title="Genshin Impact",
-       storage_secret=os.getenv("UI_STORAGE_SECRET", "dev-only-change-me"),
-)
+if IS_PRODUCTION and not STORAGE_SECRET:
+    raise SystemExit("Defina UI_STORAGE_SECRET para rodar no modo de produção.")
+
+if __name__ in {"__main__", "__mp_main__"}:
+    ui.run(
+        title="Genshin Impact",
+        # Desenvolvimento: só a própria máquina. Produção: todas as interfaces.
+        host=os.getenv("UI_HOST", "0.0.0.0" if IS_PRODUCTION else "127.0.0.1"),
+        # As hospedagens informam a porta na variável PORT.
+        port=int(os.getenv("PORT", "8080")),
+        reload=not IS_PRODUCTION,
+        show=not IS_PRODUCTION,
+        storage_secret=STORAGE_SECRET or "dev-only-change-me",
+    )
