@@ -123,13 +123,13 @@ def test_stats_route_not_shadowed_by_id(client):
 
 def test_status_groups_sum_to_total(client):
     """Em cada grupo a soma dos grupos deve ser igual ao total."""
-    body = client.get("api/v1/characters/stats").json()
+    body = client.get("/api/v1/characters/stats").json()
     for group in ("by_region", "by_vision", "by_weapon_type", "by_rarity"):
         assert sum(item["count"] for item in body[group]) == body["total"]
 
 def test_stats_follow_enum_order(client):
     """Os rótulos seguem a ordem dos Enums e incluem categorias vazias."""
-    body = client.get("api/v1/characters/stats").json()
+    body = client.get("/api/v1/characters/stats").json()
     assert [i["label"] for i in body["by_region"]] == [r.value for r in Region]
     assert [i["label"] for i in body["by_vision"]] == [r.value for r in Vision]
     assert [i["label"] for i in body["by_weapon_type"]] == [r.value for r in WeaponType]
@@ -144,7 +144,7 @@ def test_text_param_above_limit_returns_422(client, param):
 @pytest.mark.parametrize("param", ["q", "combat_role", "affiliation"])
 def test_text_at_limit_is_accepted(client, param):
     text = "a" * settings.max_text_length
-    response = client.get("api/v1/characters", params={param: text})
+    response = client.get("/api/v1/characters", params={param: text})
     assert response.status_code == 200
     assert response.json()["total"] == 0
 
@@ -155,7 +155,7 @@ def test_rate_limit_returns_429_after_limit(client):
     limiter.enabled = True # ligado só nesse teste
     try:
         statuses = [
-            client.get("api/v1/characters").status_code
+            client.get("/api/v1/characters").status_code
             for _ in range(allowed + 1)
         ]
     finally:
