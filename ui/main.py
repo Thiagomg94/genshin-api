@@ -1,15 +1,20 @@
 """Interface visual da API Genshin Impact (NiceGUI)."""
 import os
 import math
+import logging
 from dataclasses import dataclass
-
 from nicegui import ui
-
 from api_client import ApiError, fetch_characters, fetch_filter_options, fetch_stats
 from components import character_card, character_detail
 from theme import vision_color, rarity_color
 from charts import bar_options, donut_options
 from layout import setup_page
+
+
+logging.basicConfig(
+    level=os.getenv("LOG_LEVEL", "INFO"),
+    format="%(asctime)s %(levelname)-8s %(name)s: %(message)s"
+)
 
 # Quantos cartões aparecem por página
 PAGE_SIZE = 12

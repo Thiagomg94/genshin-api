@@ -1,8 +1,10 @@
 """Cliente HTTP da API Genshin Impact"""
-
 import os
-
 import httpx2 as httpx
+import logging
+
+
+logger = logging.getLogger(__name__)
 
 # Endereço da API; pode ser trocado pela variável de ambiente API_BASE_URL
 API_BASE_URL = os.getenv("API_BASE_URL", "http://localhost:8000/api/v1")
@@ -26,6 +28,8 @@ async def _get(path: str, params: dict | None = None) -> dict:
             response.raise_for_status()
             return response.json()
     except httpx.HTTPError as exc:
+        # Guarda a causa real (timeout, conexão recusada...) que o ApiError esconde
+        logger.warning("Falha ao chamar a API: url=%s erro=%r", API_BASE_URL, path,exc)
         # Cobre API fora do ar, timeout e respostas de erro
         raise ApiError(
             "Não foi possível obter os dados. Ela está rodando?"
