@@ -1,7 +1,8 @@
 """Configurações da aplicação."""
 from pathlib import Path
-
 from pydantic_settings import BaseSettings, SettingsConfigDict
+from typing import Literal
+
 
 BASE_DIR = Path(__file__).resolve().parents[1]
 
@@ -17,6 +18,7 @@ class Settings(BaseSettings):
     rate_limit: str = "60/minute"
     rate_limit_enabled: bool = True
     database_url: str = f"sqlite:///{(BASE_DIR / 'data' / 'characters.db').as_posix()}"
+    log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "INFO"
 
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
