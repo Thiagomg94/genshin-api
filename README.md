@@ -196,21 +196,6 @@ python ui/main.py
 
 ---
 
-## Execução em produção
-
-**API** (um único processo, porque o limite de requisições fica na memória):
-```bash
-python -m scripts.seed
-uvicorn app.main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips="*"
-```
-
-**Interface:**
-```bash
-UI_ENV=production UI_STORAGE_SECRET=<valor-aleatorio> API_BASE_URL=https://<endereco-da-api>/api/v1 python ui/main.py
-```
-
-`--forwarded-allow-ips="*"` só deve ser usado quando a API fica atrás do proxy da hospedagem, para o limite de requisições enxergar o IP real de cada visitante.
-
 ## Endpoints
 
 Todas as rotas da versão 1 ficam sob `/api/v1`.
@@ -306,7 +291,13 @@ O seed valida cada personagem antes de tocar no banco: se houver um erro no JSON
 
 ---
 
-## Configuração (`.env`)
+## Configuração
+
+### Variáveis da API
+
+```bash
+cp .env.example .env        # Windows (PowerShell): Copy-Item .env.example .env
+```
 
 | Variável | Padrão | Descrição |
 |---|---|---|
@@ -318,9 +309,86 @@ O seed valida cada personagem antes de tocar no banco: se houver um erro no JSON
 | `APP_VERSION` | 0.1.0 | Versão da aplicação |
 | `APP_DESCRIPTION` | API que retorna dados de personagens de Genshin Impact |
 | `APP_VERSION_API` | /api/v1 | Versão da API |
+| `LOG_LEVEL` | `INFO` | `DEBUG`, `INFO`, `WARNING`, `ERROR` ou `CRITICAL` |
 
-As variáveis da interface vêm do ambiente do sistema, e não do .env.
+Chaves desconhecidas no `.env` são ignoradas, e um teste garante que todo item de `.env.example` corresponde a um campo de configuração.
+
+### Variáveis da interface
+
+A interface lê **variáveis de ambiente do sistema**, não o `.env`.
+
+| Variável | Padrão | Descrição |
+|---|---|---|
+| `API_BASE_URL` | `http://localhost:8000/api/v1` | Endereço da API |
+| `UI_ENV` | `development` | `production` desliga o reload e a abertura do navegador |
+| `UI_HOST` | `127.0.0.1` (dev) / `0.0.0.0` (produção) | Interface de rede |
+| `PORT` | `8080` | Porta da interface |
+| `UI_STORAGE_SECRET` | `dev-only-change-me` (só dev) | Segredo que assina o cookie. **Obrigatório em produção** |
+| `LOG_LEVEL` | `INFO` | Nível de log da interface |
+
+Para gerar um segredo aleatório:
+
+```bash
+python -c "import secrets; print(secrets.token_urlsafe(32))"
+```
 ---
+
+## Execução em produção
+
+### API
+
+```bash
+python -m scripts.seed   # gera o banco a partir do JSON (uma vez, ou após editar o JSON)
+uvicorn app.main:app --host 0.0.0.0 --port 8000 --proxy-headers --forwarded-allow-ips="*"
+```
+
+- Sem `--reload`: o recarregamento automático é só para desenvolvimento.
+- `--proxy-headers` e `--forwarded-allow-ips="*"`: atrás do proxy de uma hospedagem, o Uvicorn só confia no IP real do cliente se for configurado assim. Sem isso, todos os usuários parecem ter o mesmo IP e **dividem o mesmo limite de requisições**. Use `"*"` apenas quando a API só for acessível pelo proxy da plataforma.
+- **Use um único worker**: o contador do limite de requisições fica em memória, e vários workers teriam contadores separados.
+
+### Interface
+
+```powershell
+# PowerShell
+$env:UI_ENV = "production"
+$env:UI_STORAGE_SECRET = "<segredo aleatório>"
+$env:API_BASE_URL = "https://<endereço-da-api>/api/v1"
+python ui/main.py
+```
+
+```bash
+# Linux / macOS
+UI_ENV=production UI_STORAGE_SECRET="<segredo>" API_BASE_URL="https://<endereço-da-api>/api/v1" python ui/main.py
+```
+
+Em produção, a interface se recusa a iniciar sem `UI_STORAGE_SECRET`.
+
+### HTTPS
+
+A API e a interface não terminam TLS por conta própria. O HTTPS é fornecido pela plataforma de hospedagem (proxy reverso), que repassa as requisições ao Uvicorn por HTTP interno.
+
+## Logs
+
+- Formato: `data/hora NÍVEL módulo: mensagem`, com nível definido por `LOG_LEVEL`.
+- A API registra personagem não encontrado (`INFO`) e limite de requisições excedido (`WARNING`, com IP e rota). Erros inesperados (500) são registrados com traceback pelo Uvicorn.
+- A interface registra a causa real quando a API não responde (timeout, conexão recusada).
+- **Privacidade:** o IP é dado pessoal (LGPD), então só é registrado no evento de segurança do limite de requisições. Segredos e a URL completa do banco nunca vão para os logs.
+
+## CORS
+
+O CORS **não está configurado de propósito**. A interface NiceGUI roda no servidor e chama a API de lá, não pelo navegador, então a política de mesma origem não se aplica. Habilitar CORS sem necessidade só ampliaria a superfície de ataque.
+
+Se um dia um front-end de navegador (React, Vue, página estática) consumir a API diretamente, será preciso adicionar `CORSMiddleware` do FastAPI com a lista **explícita** de origens permitidas, nunca `*` com credenciais.
+
+## Migrações de banco
+
+Não há ferramenta de migração (Alembic) porque **o banco é só leitura e descartável**: o arquivo `app/data/characters.json` é a fonte da verdade, e o SQLite é gerado a partir dele.
+
+- Para mudar dados: edite o JSON e rode `python -m scripts.seed`.
+- Para mudar a estrutura: altere `app/db/models.py` e rode `python -m scripts.seed`, que apaga e recria as tabelas.
+- O arquivo `.db` não é versionado (`*.db` no `.gitignore`); em produção, o seed roda na montagem da imagem ou antes de iniciar a API.
+
+**Quando adotar Alembic:** se a API passar a receber dados escritos por usuários (cadastro, favoritos, contas), recriar o banco apagaria esses dados. Nesse ponto as migrações versionadas passam a ser necessárias
 
 ## Testes
 
@@ -339,28 +407,32 @@ Os testes usam um banco SQLite **em memória**, então não tocam no banco real.
 
 ## Segurança
 
-- **Somente leitura:** a API não expõe rotas de escrita
-- **Validação de entrada:** Enums e tipos validados pelo Pydantic, com retorno `422` para valores inválidos
-- **Textos limitados:** parâmetros de texto livre têm tamanho máximo configurável
-- **Paginação limitada:** no máximo 100 itens por requisição
-- **Limite de requisições por IP**, configurável, com resposta `429` ao exceder
-- **Busca segura:** os caracteres especiais do SQL digitados na busca são tratados como texto comum
-- **Segredos fora do código:** configurações vêm de variáveis de ambiente (`.env` e `.nicegui/` ficam fora do Git)
-- **Dependências verificadas:** `pip-audit` sem vulnerabilidades conhecidas nas dependências da API e da interface
+- **Dependências:** versões fixadas com `==` em `requirements.txt`, `requirements-dev.txt` e `ui/requirements.txt`.
+- **Auditoria:** `pip-audit -r requirements.txt` e `pip-audit -r ui/requirements.txt` não encontraram vulnerabilidades conhecidas.
+- **Dependabot:** `.github/dependabot.yml` verifica semanalmente as dependências da API (`/`) e da interface (`/ui`) e abre pull requests de atualização.
+- **Entrada:** filtros de texto limitados por `MAX_TEXT_LENGTH`, enumerações validadas pelo Pydantic e busca com escape (`autoescape=True`).
+- **Abuso:** limite de requisições por IP em todas as rotas (`RATE_LIMIT`).
+- **Segredos:** `.env` fora do Git, `UI_STORAGE_SECRET` obrigatório em produção e nenhum segredo nos logs.
+- **Escrita:** a API não tem rotas de escrita; os dados só mudam pelo JSON e pelo seed.
+
+Para auditar manualmente:
+
+```bash
+pip install -r requirements-dev.txt
+pip-audit -r requirements.txt
+pip-audit -r ui/requirements.txt
 
 ---
 
 ## Status do projeto
 
-- [x] API com filtros, busca parcial e paginação
-- [x] Rota de valores disponíveis para os filtros
-- [x] Rota de estatísticas
-- [x] Testes automatizados
-- [x] Interface visual com NiceGUI (cartões, filtros, detalhe, gráficos e tema escuro)
-- [x] Limite de tamanho dos textos e limite de requisições por IP
-- [x] Migração do JSON para SQLite
-- [x] Verificação de vulnerabilidades nas dependências (`pip-audit`) e Dependabot
-- [ ] Publicação online (Dockerfile e deploy)
+- [x] API com filtros, busca, paginação e estatísticas
+- [x] Interface NiceGUI com gráficos e tema escuro
+- [x] Validação de entrada e limite de requisições
+- [x] Banco SQLite com SQLAlchemy
+- [x] Dependências fixadas, `pip-audit` e Dependabot
+- [x] Variáveis de ambiente, modo produção e logs
+- [ ] Publicação online
 
 ---
 
