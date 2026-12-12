@@ -13,7 +13,7 @@ logger = logging.getLogger(__name__)
 def rate_limit_handler(request: Request, exc: RateLimitExceeded):
     """Registra o bloqueio por excesso de requisições e devolve uma resposta HTTP 429."""
     logger.warning(
-        "Limite de requisições excedido: ip=%s rota=%s limite=%s",
+        "Limite de requisições excedido: ip=%s rota=%r limite=%s",
         get_remote_address(request),
         request.url.path,
         exc.detail

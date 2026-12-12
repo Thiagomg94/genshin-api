@@ -19,7 +19,7 @@ async def character_not_found_handler(
     request: Request, exc: CharacterNotFoundError
 ) -> JSONResponse:
     """Converte CharacterNotFoundError em uma resposta HTTP 404."""
-    logger.info("Personagem não encontrado: %s", exc.character_id)
+    logger.info("Personagem não encontrado: %r", exc.character_id)
     return JSONResponse(status_code=404, content={"detail": exc.message})
 
 
