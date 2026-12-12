@@ -19,7 +19,11 @@ class Settings(BaseSettings):
     rate_limit_enabled: bool = True
     database_url: str = f"sqlite:///{(BASE_DIR / 'data' / 'characters.db').as_posix()}"
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "INFO"
-
+    # Limite do balde da interface(a UI chama a API pelo servidor, com um IP só)
+    rate_limit_internal: str = "600/minute"
+    # Segredo compartilhado com a interface. Se None, o balde interno fica desativado.
+    internal_api_key: str | None = None
+    
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
 settings = Settings()

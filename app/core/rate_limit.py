@@ -6,9 +6,14 @@ from fastapi import Request
 from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 import logging
+import secrets
 
 
 logger = logging.getLogger(__name__)
+
+# Nome do cabeçalho e do balde exclusivo da interface
+INTERNAL_KEY_HEADER = "X-API-Key"
+INTERNAL_BUCKET = "internal-ui"
 
 def rate_limit_handler(request: Request, exc: RateLimitExceeded):
     """Registra o bloqueio por excesso de requisições e devolve uma resposta HTTP 429."""
@@ -20,9 +25,29 @@ def rate_limit_handler(request: Request, exc: RateLimitExceeded):
     )
     return _rate_limit_exceeded_handler(request, exc)
 
+def is_internal_request(request: Request) -> bool:
+    """Diz se a requisição veio da interface (cabeçalho com o segredo correto)."""
+    expected = settings.internal_api_key
+    if not expected:  # sem segredo configurado, ninguém é "interno"
+        return False
+    sent = request.headers.get(INTERNAL_KEY_HEADER, "")
+    # compare_digest compara em tempo constante: não vaza o segredo pelo tempo de resposta.
+    # O .encode() é obrigatório: com texto não ASCII no cabeçalho, comparar str
+    # levanta TypeError e a API devolveria 500.
+    return secrets.compare_digest(sent.encode(), expected.encode())
+
+def rate_limit_key(request: Request) -> str:
+    """Define o balde da requisição: o da interface ou o IP do cliente."""
+    return INTERNAL_BUCKET if is_internal_request(request) else get_remote_address(request)
+
+
+def limit_for(key: str) -> str:
+    """Escolhe o limite do balde. Lê as settings a cada requisição."""
+    return settings.rate_limit_internal if key == INTERNAL_BUCKET else settings.rate_limit
+
 limiter = Limiter(
-    key_func=get_remote_address,
+    key_func=rate_limit_key,
     enabled=settings.rate_limit_enabled,
 )
 
-limit_requests = limiter.shared_limit(settings.rate_limit, scope="api")
+limit_requests = limiter.shared_limit(limit_for, scope="api")
