@@ -10,6 +10,11 @@ logger = logging.getLogger(__name__)
 API_BASE_URL = os.getenv("API_BASE_URL", "http://localhost:8000/api/v1")
 TIMEOUT_SECONDS = 10.0
 
+# Segredo que identifica a interface perante a API (mesmo valor do INTERNAL_API_KEY da API)
+INTERNAL_API_KEY = os.getenv("INTERNAL_API_KEY")
+# Sem a variável, nenhum cabeçalho extra é enviado (a UI cai no limite por IP)
+API_HEADERS = {"X-API-Key": INTERNAL_API_KEY} if INTERNAL_API_KEY else {}
+
 class ApiError(Exception):
     """Falha ao obter dados da API (fora do ar, erro http, tempo esgotado.)"""
 
@@ -22,19 +27,32 @@ async def _get(path: str, params: dict | None = None) -> dict:
     """
     try:
         async with httpx.AsyncClient(
-            base_url=API_BASE_URL, timeout=TIMEOUT_SECONDS
+            base_url=API_BASE_URL, timeout=TIMEOUT_SECONDS, headers=API_HEADERS
         ) as client:
             response = await client.get(path, params=params)
             response.raise_for_status()
             return response.json()
     except httpx.HTTPError as exc:
+        # API responde, mas com erro.
+        if exc.response.status_code == 429:
+            logger.warning("API devolveu 429: url=%s%s", API_BASE_URL, path)
+            raise ApiError(
+                "Muitas requisições. Aguarde um pouco e tente novamente."
+            ) from exc
         # Guarda a causa real (timeout, conexão recusada...) que o ApiError esconde
-        logger.warning("Falha ao chamar a API: url=%s erro=%r", API_BASE_URL, path,exc)
+        logger.warning(
+            "Falha ao chamar a API: status=%s url=%s%s",
+            exc.response.status_code, API_BASE_URL, path,
+        )
         # Cobre API fora do ar, timeout e respostas de erro
         raise ApiError(
-            "Não foi possível obter os dados. Ela está rodando?"
+            "Não foi possível obter os dados. Tente novamente mais tarde."
         ) from exc
-
+    except httpx.HTTPError as exc:
+        logger.warning("Falha ao chamar a API: url=%s%s erro=%r", API_BASE_URL, path, exc)
+        raise ApiError(
+            "Não foi possível obter os dados. Ela está rodando?."
+        ) from exc
 
 async def fetch_filter_options() -> dict:
     """Busca os valores disponíveis para os filtros (GET /characters/filters)."""
