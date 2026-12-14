@@ -1,8 +1,8 @@
 """Exceções do domínio e handlers globais de erro."""
-from fastapi import FastAPI, Request
-from fastapi.responses import JSONResponse
 import logging
 
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
 
 logger = logging.getLogger(__name__)
 
@@ -16,9 +16,11 @@ class CharacterNotFoundError(Exception):
 
 
 async def character_not_found_handler(
-    request: Request, exc: CharacterNotFoundError
+    request: Request, exc: Exception
 ) -> JSONResponse:
     """Converte CharacterNotFoundError em uma resposta HTTP 404."""
+    if not isinstance(exc, CharacterNotFoundError):
+        raise exc
     logger.info("Personagem não encontrado: %r", exc.character_id)
     return JSONResponse(status_code=404, content={"detail": exc.message})
 
