@@ -1,8 +1,15 @@
 """Regras de negócio dos personagens."""
-from app.repositories.character_repository import CharacterRepository
-from app.schemas.character import Character, FilterOptions, Region, Vision, WeaponType, CharacterPage
 from app.core.exceptions import CharacterNotFoundError
-from app.schemas.character import Character, Region, Vision, WeaponType, CharacterStats
+from app.repositories.character_repository import CharacterRepository
+from app.schemas.character import (
+    Character,
+    CharacterPage,
+    CharacterStats,
+    FilterOptions,
+    Region,
+    Vision,
+    WeaponType,
+)
 
 
 class CharacterService:
@@ -20,7 +27,7 @@ class CharacterService:
         combat_role: str | None = None,
         affiliation: str | None = None,
         q: str | None = None,
-        limit: int = 20,
+        limit: int = 10,
         offset: int = 0,
     ) -> CharacterPage:
         """Filtra personagens e devolve a página pedida."""
