@@ -3,6 +3,7 @@ from enum import Enum
 
 from pydantic import BaseModel, Field
 
+
 class CaseInsensitiveEnum(str, Enum):
     """"Enum de texto que aceita qualquer combinação de maiúsculas e minúsculas"""
 
@@ -44,8 +45,8 @@ class WeaponType(CaseInsensitiveEnum):
     
 
 class Character(BaseModel):
-    """"Um personagem de Genshin Impact, no mesmo modelo do JSON"""
-    id: str = Field(description="Identificar único, ex.: hu-tao")
+    """Um personagem de Genshin Impact, no mesmo modelo do JSON"""
+    id: str = Field(description="Identificador único, ex.: hu-tao")
     name: str
     title: str
     vision: Vision
@@ -58,11 +59,11 @@ class Character(BaseModel):
     description: str
 
 class FilterOptions(BaseModel):
-    regions: list[Region] = Field(default=None, description="Lista de regiões para filtrar")
-    visions: list[Vision] = Field(default=None, description="Lista de visões para filtrar")
-    weapon_types: list[WeaponType] = Field(default=None, description="Lista de armas para filtrar")
-    rarities: list[int] = Field(default=None, description="Raridades existentes")
-    combat_roles: list[str] = Field(default=None, description="Funções de combate")
+    regions: list[Region] = Field(description="Lista de regiões para filtrar")
+    visions: list[Vision] = Field(description="Lista de visões para filtrar")
+    weapon_types: list[WeaponType] = Field(description="Lista de armas para filtrar")
+    rarities: list[int] = Field(description="Raridades existentes")
+    combat_roles: list[str] = Field(description="Funções de combate")
 
 class CharacterPage(BaseModel):
     """"Resposta paginada da listagem de personagens."""
