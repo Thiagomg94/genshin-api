@@ -1,11 +1,21 @@
 """Rotas de busca dos personagens."""
+from typing import Annotated
+
 from fastapi import APIRouter, Depends, Query, Request
 
 from app.api.deps import get_character_service
-from app.services.character_service import CharacterService
-from app.schemas.character import Character, Region, Vision, WeaponType, FilterOptions, CharacterPage, CharacterStats
 from app.core.config import settings
 from app.core.rate_limit import limit_requests
+from app.schemas.character import (
+    Character,
+    CharacterPage,
+    CharacterStats,
+    FilterOptions,
+    Region,
+    Vision,
+    WeaponType,
+)
+from app.services.character_service import CharacterService
 
 router = APIRouter(prefix="/characters", tags=["Personagens"])
 
@@ -14,6 +24,7 @@ router = APIRouter(prefix="/characters", tags=["Personagens"])
 @limit_requests
 def list_characters(
     request: Request,
+    service: Annotated[CharacterService, Depends(get_character_service)],
     region: Region | None = None,
     vision: Vision | None = None,
     weapon_type: WeaponType | None = None,
@@ -23,7 +34,6 @@ def list_characters(
     q: str | None = Query(None, max_length=settings.max_text_length, description="Busca parcial no nome ou título"),
     limit: int = Query(10, ge=1, le=100),
     offset: int = Query(0, ge=0),
-    service: CharacterService = Depends(get_character_service),
 ):
     """Lista personagens. Os filtros são opcionais e combinam entre si."""
     return service.list_characters(
@@ -42,7 +52,7 @@ def list_characters(
 @limit_requests
 def get_filters(
     request: Request,
-    service: CharacterService = Depends(get_character_service),
+    service: Annotated[CharacterService, Depends(get_character_service)],
 ):
     """Lista os valores disponíveis para cada filtro."""
     return service.get_filter_options()
@@ -50,7 +60,7 @@ def get_filters(
 @router.get("/stats", response_model=CharacterStats)
 def get_stats(
     request: Request,
-    service: CharacterService = Depends(get_character_service),
+    service: Annotated[CharacterService, Depends(get_character_service)],
 ) -> CharacterStats:
     return service.get_stats()
 
@@ -59,7 +69,7 @@ def get_stats(
 def get_character(
     request: Request,
     character_id: str,
-    service: CharacterService = Depends(get_character_service),
+    service: Annotated[CharacterService, Depends(get_character_service)],
 ):
     """Busca um personagem pelo id. Retorna 404 se não existir."""
     return service.get_character(character_id)
