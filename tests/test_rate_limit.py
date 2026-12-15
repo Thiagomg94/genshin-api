@@ -52,3 +52,15 @@ def test_cabecalho_nao_ascii_nao_quebra(client, monkeypatch):
         limiter.enabled = False
 
     assert resposta.status_code == 200
+
+
+def test_stats_tem_limite_de_requisicoes(client, monkeypatch):
+    monkeypatch.setattr(settings, "rate_limit", "2/minute")
+    limiter.reset()
+    limiter.enabled = True
+    try:
+        codigos = [client.get("/api/v1/characters/stats").status_code for _ in range(3)]
+    finally:
+        limiter.enabled = False
+
+    assert codigos == [200, 200, 429]   # a terceira é bloqueada
