@@ -1,15 +1,15 @@
 """Interface visual da API Genshin Impact (NiceGUI)."""
-import os
-import math
 import logging
+import math
+import os
 from dataclasses import dataclass
-from nicegui import ui
-from api_client import ApiError, fetch_characters, fetch_filter_options, fetch_stats
-from components import character_card, character_detail
-from theme import vision_color, rarity_color
-from charts import bar_options, donut_options
-from layout import setup_page
 
+from api_client import ApiError, fetch_characters, fetch_filter_options, fetch_stats
+from charts import bar_options, donut_options
+from components import character_card, character_detail
+from layout import setup_page
+from nicegui import ui
+from theme import rarity_color, vision_color
 
 logging.basicConfig(
     level=os.getenv("LOG_LEVEL", "INFO"),
@@ -105,8 +105,7 @@ async def index() -> None:
         detail_dialog.open()
 
     # Janela única, reaproveitada a cada clique em um cartão
-    with ui.dialog() as detail_dialog:
-        with ui.card().classes("w-96"):
+    with ui.dialog() as detail_dialog, ui.card().classes("w-96"):
             detail_view()
 
     @ui.refreshable

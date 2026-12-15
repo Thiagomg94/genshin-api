@@ -1,16 +1,17 @@
 """Ponto de entrada da aplicação FastAPI.
 Executar com: uvicorn app.main:app --reload"""
 
+import logging
+
 from fastapi import FastAPI
+from slowapi.errors import RateLimitExceeded
+from sqlalchemy.engine import make_url
+
 from app.api.v1.router import api_router
 from app.core.config import settings
 from app.core.exceptions import register_exception_handlers
-from app.core.rate_limit import limiter, rate_limit_handler
-from slowapi.errors import RateLimitExceeded
-from sqlalchemy.engine import make_url
 from app.core.logging_config import setup_logging
-import logging
-
+from app.core.rate_limit import limiter, rate_limit_handler
 
 setup_logging(settings.log_level)
 logger = logging.getLogger(__name__)
