@@ -1,13 +1,20 @@
 """Acesso aos dados dos personagens, consultando o banco SQLite."""
-
-from sqlalchemy.orm import Session, InstrumentedAttribute
-from sqlalchemy import select, func
-
 from collections import Counter
+
+from sqlalchemy import func, select
+from sqlalchemy.orm import InstrumentedAttribute, Session
 
 from app.core.text import normalize_text
 from app.db.models import CharacterRow
-from app.schemas.character import Character, Region, Vision, WeaponType, FilterOptions, CountItem, CharacterStats
+from app.schemas.character import (
+    Character,
+    CharacterStats,
+    CountItem,
+    FilterOptions,
+    Region,
+    Vision,
+    WeaponType,
+)
 
 
 def _to_character(row: CharacterRow) -> Character:
@@ -100,16 +107,19 @@ class CharacterRepository:
         # str(valor) para a raridade (número) combinar com os rótulos em texto.
         return Counter({str(value): count for value, count in rows})
 
+    def count(self) -> int:
+        """"Conta os personagens no banco."""
+        return self._db.scalar(select(func.count()).select_from(CharacterRow)) or 0
+        
     def stats(self) -> CharacterStats:
         """Conta os personagens por região, elemento, arma e raridade.
         
         Os grupos seguem a ordem dos Enums, e categorias sem nenhum
         personagem aparecem com contagem 0.
         """
-        total = self._db.scalar(select(func.count()).select_from(CharacterRow))
-
+        
         return CharacterStats(
-            total=total,
+            total=self.count(),
             by_region=_to_items(self._count_by(CharacterRow.region), [r.value for r in Region]),
             by_vision=_to_items(self._count_by(CharacterRow.vision), [v.value for v in Vision]),
             by_weapon_type=_to_items(self._count_by(CharacterRow.weapon_type), [w.value for w in WeaponType]),
