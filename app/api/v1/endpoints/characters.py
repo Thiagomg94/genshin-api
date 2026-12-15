@@ -1,7 +1,7 @@
 """Rotas de busca dos personagens."""
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query, Request
+from fastapi import APIRouter, Depends, Path, Query, Request
 
 from app.api.deps import get_character_service
 from app.core.config import settings
@@ -58,6 +58,7 @@ def get_filters(
     return service.get_filter_options()
 
 @router.get("/stats", response_model=CharacterStats)
+@limit_requests
 def get_stats(
     request: Request,
     service: Annotated[CharacterService, Depends(get_character_service)],
@@ -68,7 +69,7 @@ def get_stats(
 @limit_requests
 def get_character(
     request: Request,
-    character_id: str,
+    character_id: Annotated[str, Path(max_length=settings.max_text_length)],
     service: Annotated[CharacterService, Depends(get_character_service)],
 ):
     """Busca um personagem pelo id. Retorna 404 se não existir."""
