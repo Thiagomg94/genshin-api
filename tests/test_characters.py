@@ -200,4 +200,4 @@ def test_id_muito_longo_retorna_422(client):
 def test_id_no_limite_retorna_404(client):
     id_no_limite = "a" * settings.max_text_length
     response = client.get(f"/api/v1/characters/{id_no_limite}")
-    assert response.status_code != 404 # tamanho aceito, só não existe
+    assert response.status_code == 404 # tamanho aceito, só não existe

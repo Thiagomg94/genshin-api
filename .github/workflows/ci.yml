@@ -32,7 +32,7 @@ jobs:
         with:
           python-version: "3.14" 
           cache: pip                   # guarda downloads entre execuções
-          cache-dependecy-path: requirements*.txt
+          cache-dependency-path: requirements*.txt
       - name: Instalar dependências
         run: pip install -r requirements-dev.txt
       # Valida cada item do JSON com o schema e gera o banco: pega erro de edição no JSON
@@ -49,9 +49,9 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with:
-          python-version: "3-14"
+          python-version: "3.14"
           cache: pip
-          cache-dependecy-path: requirements*.txt
+          cache-dependency-path: requirements*.txt
       - name: Instalar dependências
         run: pip install -r requirements-dev.txt # traz o pip-audit com a versão fixada
       - name: Auditar dependências da API
