@@ -56,5 +56,12 @@ jobs:
         run: pip install -r requirements-dev.txt # traz o pip-audit com a versão fixada
       - name: Auditar dependências da API
         run: pip-audit -r requirements.txt
+      # orjson 3.13.0 (dependência do NiceGui) tem 4 avisos sem versão corrigida
+      # Ignora só esses IDs, até revisão em 2027-01-15 (ver issue #13).
       - name: Auditar dependências da interface
-        run: pip-audit -r ui/requirements.txt
+        run: >
+          pip-audit -r ui/requirements.txt
+          -- ignore-vuln PYSEC-2026-4403
+          -- ignore-vuln PYSEC-2026-4404
+          -- ignore-vuln PYSEC-2026-4405
+          -- ignore-vuln PYSEC-2026-4406
