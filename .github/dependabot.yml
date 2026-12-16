@@ -7,13 +7,22 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
-  
-  # Dependências do frontend
+    open-pull-requests-limit: 10
+    groups:
+      python-minor-patch:
+        update-types: ["minor", "patch"]
+
+  # Dependências da interface
   - package-ecosystem: "pip"
     directory: "/ui"
     schedule:
       interval: "weekly"
+    open-pull-requests-limit: 10
+    groups:
+      python-minor-patch:
+        update-types: ["minor", "patch"]
 
+  # Actions do GitHub
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
