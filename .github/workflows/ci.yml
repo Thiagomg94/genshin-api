@@ -1,0 +1,67 @@
+name: CI
+
+# Quando roda: push na main, todo pull request e toda segunda-feira
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "0 12 * * 1" # segunda, 12:00 UTC
+
+
+# Menor permissão possível: o workflow só pode ler o repositório
+permissions:
+  contents: read
+
+
+# Se chegar um push novo na mesma branch, cancela a execução antiga
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+
+jobs:
+  test:
+    name: Testes
+    # O agendamento semanal é só para a auditoria; testar sem mudança não adiciona nada
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7      # baixa o código do repositório
+      - uses: actions/setup-python@v7  # instala o python
+        with:
+          python-version: "3.14" 
+          cache: pip                   # guarda downloads entre execuções
+          cache-dependency-path: requirements*.txt
+      - name: Instalar dependências
+        run: pip install -r requirements-dev.txt
+      # Valida cada item do JSON com o schema e gera o banco: pega erro de edição no JSON
+      - name: Validar o JSON e gerar o banco
+        run: python -m scripts.seed
+      - name: Rodar os testes
+        run: python -m pytest -q
+
+
+  audit:
+    name: Auditoria de dependências
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - name: Instalar dependências
+        run: pip install -r requirements-dev.txt # traz o pip-audit com a versão fixada
+      - name: Auditar dependências da API
+        run: pip-audit -r requirements.txt
+      # orjson 3.13.0 (dependência do NiceGui) tem 4 avisos sem versão corrigida
+      # Ignora só esses IDs, até revisão em 2027-01-15 (ver issue #13).
+      - name: Auditar dependências da interface
+        run: >
+          pip-audit -r ui/requirements.txt
+          --ignore-vuln PYSEC-2026-4403
+          --ignore-vuln PYSEC-2026-4404
+          --ignore-vuln PYSEC-2026-4405
+          --ignore-vuln PYSEC-2026-4406
