@@ -2,5 +2,6 @@ fastapi==0.162.0
 uvicorn[standard]==0.54.0
 pydantic==2.14.1
 pydantic-settings==2.16.1
+orjson==3.13.0 # dependência do NiceGUI, listada para o Dependabot avisar
 slowapi==0.1.10
 sqlalchemy== 2.1.9
