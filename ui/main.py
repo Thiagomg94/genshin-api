@@ -85,9 +85,9 @@ async def index() -> None:
         state.page = 1
         await load()
 
-    async def change_page(page: int) -> None:
+    async def change_page(page: int | None) -> None:
         """Vai para outra página dos resultados."""
-        if page == state.page:  # evita buscar de novo sem necessidade
+        if page is None or page == state.page:  # evita buscar de novo sem necessidade
             return
         state.page = page
         await load()
@@ -96,7 +96,7 @@ async def index() -> None:
     def detail_view() -> None:
         """Conteúdo da janela de detalhe, a partir do personagem selecionado."""
         if state.selected is not None:
-            character_detail(state.selected, on_close=detail_dialog.close)
+            character_detail(state.selected, on_close=close_detail)
 
     def show_detail(character: dict) -> None:
         """Guarda o personagem clicado, redesenha a janela e a abre."""
@@ -104,6 +104,10 @@ async def index() -> None:
         detail_view.refresh()
         detail_dialog.open()
 
+    def close_detail() ->  None:
+        """Fecha a janela de detalhe (sem devolver valor, como o callback espera."""
+        detail_dialog.close()
+        
     # Janela única, reaproveitada a cada clique em um cartão
     with ui.dialog() as detail_dialog, ui.card().classes("w-96"):
             detail_view()
@@ -203,7 +207,7 @@ async def stats_page():
 # UI_ENV=production desliga o recarregamento automático e a abertura do
 # navegador, e exige um segredo para o cookie.
 # Sem a variável, vale  o modo de desenvolvimento.
-IS_PRODUCTION = os.getenv("UI_ENV", "development") == "production"
+IS_PRODUCTION = os.getenv("UI_ENV", "development").lower() == "production"
 STORAGE_SECRET = os.getenv("UI_STORAGE_SECRET")
 
 if IS_PRODUCTION and not STORAGE_SECRET:
