@@ -2,7 +2,6 @@
 from collections.abc import Callable
 
 from nicegui import ui
-
 from theme import vision_color
 
 # Texto escuro nas etiquetas
@@ -39,8 +38,7 @@ def character_card(
     if on_click is not None:
         # Mão e sombra ao passar o mouse indicam que o cartão é clicável
         card.classes("cursor-pointer hover:shadow-lg")
-        # character=character fixa o personagem deste cartão dentro da lambda
-        card.on("click", lambda character=character: on_click(character))
+        card.on("click", lambda: on_click(character))
 
     with card:
         ui.label(character["name"]).classes("text-h6")
