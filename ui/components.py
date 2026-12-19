@@ -45,7 +45,7 @@ def character_card(
         ui.label(character["title"]).classes("text-caption text-grey")
         _rarity_stars(character["rarity"])
         _vision_badge(character["vision"])
-        ui.label(f"{character["weapon_type"]} · {character['region']}")
+        ui.label(f"{character['weapon_type']} · {character['region']}")
         ui.label(character["combat_role"]).classes("text-caption")
 
 
@@ -63,7 +63,7 @@ def character_detail(character: dict, on_close: Callable[[], None]) -> None:
     _info("Arma", character["weapon_type"])
     _info("Região", character["region"])
     _info("Função", character["combat_role"])
-    # Alguns personagens não tem constelação cadastrada
+    # Alguns personagens não têm constelação cadastrada
     _info("Constelação", character["constellation"] or "-")
     _info("Afiliação", character["affiliation"])
 
