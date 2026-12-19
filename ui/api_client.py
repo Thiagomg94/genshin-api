@@ -1,8 +1,8 @@
 """Cliente HTTP da API Genshin Impact"""
-import os
-import httpx2 as httpx
 import logging
+import os
 
+import httpx2 as httpx
 
 logger = logging.getLogger(__name__)
 
@@ -32,7 +32,7 @@ async def _get(path: str, params: dict | None = None) -> dict:
             response = await client.get(path, params=params)
             response.raise_for_status()
             return response.json()
-    except httpx.HTTPError as exc:
+    except httpx.HTTPStatusError as exc:
         # API responde, mas com erro.
         if exc.response.status_code == 429:
             logger.warning("API devolveu 429: url=%s%s", API_BASE_URL, path)
@@ -51,7 +51,7 @@ async def _get(path: str, params: dict | None = None) -> dict:
     except httpx.HTTPError as exc:
         logger.warning("Falha ao chamar a API: url=%s%s erro=%r", API_BASE_URL, path, exc)
         raise ApiError(
-            "Não foi possível obter os dados. Ela está rodando?."
+            "Não foi possível obter os dados. A API está rodando?"
         ) from exc
 
 async def fetch_filter_options() -> dict:
